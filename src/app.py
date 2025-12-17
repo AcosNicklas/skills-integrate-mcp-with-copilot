@@ -5,10 +5,12 @@ A super simple FastAPI application that allows students to view and sign up
 for extracurricular activities at Mergington High School.
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
+from typing import Optional
 import os
+import json
 from pathlib import Path
 
 app = FastAPI(title="Mergington High School API",
@@ -16,6 +18,22 @@ app = FastAPI(title="Mergington High School API",
 
 # Mount the static files directory
 current_dir = Path(__file__).parent
+
+# Load teacher credentials
+def load_teachers():
+    teachers_file = os.path.join(Path(__file__).parent, "teachers.json")
+    with open(teachers_file, 'r') as f:
+        return json.load(f)["teachers"]
+
+# Verify teacher authentication
+def verify_teacher(username: Optional[str], password: Optional[str]):
+    if not username or not password:
+        return False
+    teachers = load_teachers()
+    for teacher in teachers:
+        if teacher["username"] == username and teacher["password"] == password:
+            return True
+    return False
 app.mount("/static", StaticFiles(directory=os.path.join(Path(__file__).parent,
           "static")), name="static")
 
@@ -67,7 +85,25 @@ activities = {
         "description": "Solve challenging problems and participate in math competitions",
         "schedule": "Tuesdays, 3:30 PM - 4:30 PM",
         "max_participants": 10,
-        "participants": ["james@mergington.edu", "benjamin@mergington.edu"]
+        "participants
+
+
+@app.post("/auth/login")
+def login(username: str, password: str):
+    """Authenticate a teacher"""
+    if verify_teacher(us
+    activity_name: str, 
+    email: str,
+    x_teacher_username: Optional[str] = Header(None),
+    x_teacher_password: Optional[str] = Header(None)
+):
+    """Sign up a student for an activity (requires teacher authentication)"""
+    # Verify teacher authentication
+    if not verify_teacher(x_teacher_username, x_teacher_password):
+        raise HTTPException(status_code=403, detail="Teacher authentication required")
+     "Login successful"}
+    else:
+        raise HTTPException(status_code=401, detail="Invalid credentials")": ["james@mergington.edu", "benjamin@mergington.edu"]
     },
     "Debate Team": {
         "description": "Develop public speaking and argumentation skills",
@@ -78,7 +114,16 @@ activities = {
 }
 
 
-@app.get("/")
+    activity_name: str, 
+    email: str,
+    x_teacher_username: Optional[str] = Header(None),
+    x_teacher_password: Optional[str] = Header(None)
+):
+    """Unregister a student from an activity (requires teacher authentication)"""
+    # Verify teacher authentication
+    if not verify_teacher(x_teacher_username, x_teacher_password):
+        raise HTTPException(status_code=403, detail="Teacher authentication required")
+    
 def root():
     return RedirectResponse(url="/static/index.html")
 
